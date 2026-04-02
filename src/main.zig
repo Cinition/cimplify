@@ -1,36 +1,27 @@
 const std = @import("std");
-const Manifest = @import("manifest.zig");
-//const Printer = @import("printer.zig");
-//const Input = @import("input/input.zig");
-const Settings = @import("settings.zig");
-const Log = @import("log.zig");
+const cimplify = @import("cimplify");
 
 pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
+    // Prints to stderr, ignoring potential errors.
+    std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
+    try cimplify.bufferedPrint();
+}
 
-    var settings: Settings = .init(gpa.allocator());
-    defer settings.deinit();
-    try settings.parseSettings();
+test "simple test" {
+    const gpa = std.testing.allocator;
+    var list: std.ArrayList(i32) = .empty;
+    defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
+    try list.append(gpa, 42);
+    try std.testing.expectEqual(@as(i32, 42), list.pop());
+}
 
-    std.log.debug("{s}\n", .{settings.values.manifestPath});
-
-    var log: Log = .init();
-    defer log.deinit();
-    //log.write("test");
-
-    var manifest: Manifest = .init(.{
-        .allocator = gpa.allocator(),
-    });
-    defer manifest.deinit();
-
-    try manifest.parseManifest(settings.values.manifestPath);
-
-    //var printer: Printer = .init();
-    //defer printer.deinit();
-
-    //var input: Input = .init();
-    //defer input.deinit();
-
-    //printer.PrintOut("./", .pdf);
+test "fuzz example" {
+    const Context = struct {
+        fn testOne(context: @This(), input: []const u8) anyerror!void {
+            _ = context;
+            // Try passing `--fuzz` to `zig build test` and see if it manages to fail this test case!
+            try std.testing.expect(!std.mem.eql(u8, "canyoufindme", input));
+        }
+    };
+    try std.testing.fuzz(Context{}, Context.testOne, .{});
 }
